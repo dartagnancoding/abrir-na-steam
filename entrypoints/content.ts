@@ -1,8 +1,9 @@
+import { browser } from 'wxt/browser';
 import { defineContentScript } from 'wxt/sandbox';
 import { DEFAULT_SETTINGS, type ExtensionSettings, SETTINGS_STORAGE_KEY } from '../src/types/settings';
 import type { ExtensionMessage } from '../src/types/messages';
 import { isAddressBarArrival, toNavigationKind } from '../src/utils/navigation';
-import { buildSteamProtocolUrl, isEligibleSteamUrl } from '../src/utils/steam-url';
+import { buildSteamProtocolUrl, isEligibleSteamUrl, resolveAddressBarTarget } from '../src/utils/steam-url';
 import { loadExtensionSettings } from '../src/utils/storage';
 
 export default defineContentScript({
@@ -19,11 +20,11 @@ export default defineContentScript({
     });
 
     // Escuta atualizações de configurações em tempo real
-    chrome.storage.onChanged.addListener((changes, areaName) => {
+    browser.storage.onChanged.addListener((changes, areaName) => {
       if (areaName === 'sync' && changes[SETTINGS_STORAGE_KEY]) {
         currentSettings = {
           ...DEFAULT_SETTINGS,
-          ...changes[SETTINGS_STORAGE_KEY].newValue,
+          ...(changes[SETTINGS_STORAGE_KEY].newValue as Partial<ExtensionSettings>),
         };
       }
     });
@@ -35,7 +36,7 @@ export default defineContentScript({
 
     function sendToBackground(message: ExtensionMessage): void {
       try {
-        void chrome.runtime.sendMessage(message);
+        void browser.runtime.sendMessage(message);
       } catch (error) {
         console.warn('[Abrir na Steam] Falha ao falar com o script de fundo:', error);
       }
@@ -61,7 +62,7 @@ export default defineContentScript({
       if (!currentSettings.isEnabled || !currentSettings.interceptTypedUrls) {
         return;
       }
-      if (!isEligibleSteamUrl(location.href, currentSettings)) {
+      if (!resolveAddressBarTarget(location.href, currentSettings)) {
         return;
       }
       await waitUntilPageIsShown();

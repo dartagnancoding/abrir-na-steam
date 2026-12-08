@@ -1,6 +1,6 @@
 {
   "name": "abrir-na-steam",
-  "version": "1.0.2",
+  "version": "1.0.5",
   "description": "Abre links da Steam diretamente no aplicativo desktop com fallback inteligente para o navegador.",
   "private": true,
   "type": "module",

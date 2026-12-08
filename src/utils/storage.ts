@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import { DEFAULT_SETTINGS, type ExtensionSettings, SETTINGS_STORAGE_KEY } from '../types/settings';
 
 /**
@@ -5,7 +6,7 @@ import { DEFAULT_SETTINGS, type ExtensionSettings, SETTINGS_STORAGE_KEY } from '
  */
 export async function loadExtensionSettings(): Promise<ExtensionSettings> {
   try {
-    const result = await chrome.storage.sync.get(SETTINGS_STORAGE_KEY);
+    const result = await browser.storage.sync.get(SETTINGS_STORAGE_KEY);
     if (result && result[SETTINGS_STORAGE_KEY]) {
       return {
         ...DEFAULT_SETTINGS,
@@ -23,7 +24,7 @@ export async function loadExtensionSettings(): Promise<ExtensionSettings> {
  * Salva as configurações do usuário no storage.
  */
 export async function saveExtensionSettings(settings: ExtensionSettings): Promise<void> {
-  await chrome.storage.sync.set({
+  await browser.storage.sync.set({
     [SETTINGS_STORAGE_KEY]: settings,
   });
 }

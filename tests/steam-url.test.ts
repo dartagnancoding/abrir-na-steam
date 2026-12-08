@@ -5,7 +5,10 @@ import {
   isEligibleSteamUrl,
   isIgnoredSteamPath,
   isSupportedSteamHost,
+  findLoginRedirectTarget,
   parseUrlSafely,
+  resolveAddressBarTarget,
+  toCanonicalSteamUrl,
 } from '../src/utils/steam-url';
 
 describe('steam-url utils', () => {
@@ -41,6 +44,7 @@ describe('steam-url utils', () => {
       expect(isSupportedSteamHost('steampowered.com', defaultHostSettings)).toBe(true);
       expect(isSupportedSteamHost('steamcommunity.com', defaultHostSettings)).toBe(true);
       expect(isSupportedSteamHost('help.steampowered.com', defaultHostSettings)).toBe(true);
+      expect(isSupportedSteamHost('s.team', defaultHostSettings)).toBe(true);
     });
 
     it('deve rejeitar domínios não suportados e tentativas de phishing', () => {
@@ -58,6 +62,7 @@ describe('steam-url utils', () => {
 
       expect(isSupportedSteamHost('store.steampowered.com', semCommunity)).toBe(true);
       expect(isSupportedSteamHost('steamcommunity.com', semCommunity)).toBe(false);
+      expect(isSupportedSteamHost('s.team', semCommunity)).toBe(false);
     });
   });
 
@@ -107,6 +112,10 @@ describe('steam-url utils', () => {
       expect(isEligibleSteamUrl(url, DEFAULT_SETTINGS)).toBe(false);
     });
 
+    it('deve aprovar links rápidos de amizade do s.team', () => {
+      expect(isEligibleSteamUrl('https://s.team/p/abcd-efgh/xxxxxxxx', DEFAULT_SETTINGS)).toBe(true);
+    });
+
     it('deve reprovar domínios externos', () => {
       const url = 'https://reddit.com/r/steam';
       expect(isEligibleSteamUrl(url, DEFAULT_SETTINGS)).toBe(false);
@@ -117,6 +126,60 @@ describe('steam-url utils', () => {
     it('deve formatar a URL com o prefixo steam://openurl/', () => {
       const target = 'https://store.steampowered.com/app/1086940/Baldurs_Gate_3/';
       expect(buildSteamProtocolUrl(target)).toBe('steam://openurl/https://store.steampowered.com/app/1086940/Baldurs_Gate_3/');
+    });
+  });
+
+  describe('toCanonicalSteamUrl', () => {
+    it('deve converter link rápido de amizade no endereço da comunidade', () => {
+      expect(toCanonicalSteamUrl('https://s.team/p/abcd-efgh/xxxxxxxx')).toBe(
+        'https://steamcommunity.com/user/abcd-efgh/xxxxxxxx/'
+      );
+      expect(toCanonicalSteamUrl('https://s.team/p/abcd-efgh/xxxxxxxx/')).toBe(
+        'https://steamcommunity.com/user/abcd-efgh/xxxxxxxx/'
+      );
+    });
+
+    it('deve manter outras URLs como estão', () => {
+      const storeUrl = 'https://store.steampowered.com/app/730/';
+      expect(toCanonicalSteamUrl(storeUrl)).toBe(storeUrl);
+      expect(toCanonicalSteamUrl('https://s.team/a/730')).toBe('https://s.team/a/730');
+    });
+
+    it('deve usar o endereço completo no protocolo steam://', () => {
+      expect(buildSteamProtocolUrl('https://s.team/p/abcd-efgh/xxxxxxxx')).toBe(
+        'steam://openurl/https://steamcommunity.com/user/abcd-efgh/xxxxxxxx/'
+      );
+    });
+  });
+
+  describe('redirecionamento para o login', () => {
+    const friendLoginUrl =
+      'https://steamcommunity.com/login/home/?msg=loginfirst&goto=%2Fuser%2Fabcd-efgh%2Fxxxxxxxx%2F';
+
+    it('deve extrair o destino do goto quando o navegador não está logado', () => {
+      expect(findLoginRedirectTarget(friendLoginUrl)).toBe('https://steamcommunity.com/user/abcd-efgh/xxxxxxxx/');
+    });
+
+    it('deve ignorar login sem goto, goto para fora do domínio ou para rota sensível', () => {
+      expect(findLoginRedirectTarget('https://steamcommunity.com/login/home/')).toBeNull();
+      expect(findLoginRedirectTarget('https://steamcommunity.com/login/home/?goto=%2F%2Fevil.com%2F')).toBeNull();
+      expect(findLoginRedirectTarget('https://steamcommunity.com/login/home/?goto=%2F%5Cevil.com%2F')).toBeNull();
+      expect(findLoginRedirectTarget('https://steamcommunity.com/login/home/?goto=https%3A%2F%2Fevil.com')).toBeNull();
+      expect(findLoginRedirectTarget('https://steamcommunity.com/login/home/?goto=%2Fopenid%2Flogin')).toBeNull();
+      expect(findLoginRedirectTarget('https://store.steampowered.com/login/?goto=%2Fapp%2F730')).toBeNull();
+    });
+
+    it('deve mandar para o app o destino do login, respeitando a opção da comunidade', () => {
+      expect(resolveAddressBarTarget(friendLoginUrl, DEFAULT_SETTINGS)).toBe(
+        'https://steamcommunity.com/user/abcd-efgh/xxxxxxxx/'
+      );
+      expect(resolveAddressBarTarget(friendLoginUrl, { ...DEFAULT_SETTINGS, interceptCommunity: false })).toBeNull();
+      expect(resolveAddressBarTarget(friendLoginUrl, { ...DEFAULT_SETTINGS, isEnabled: false })).toBeNull();
+    });
+
+    it('deve continuar mandando URLs normais como estão', () => {
+      const storeUrl = 'https://store.steampowered.com/app/730/';
+      expect(resolveAddressBarTarget(storeUrl, DEFAULT_SETTINGS)).toBe(storeUrl);
     });
   });
 });

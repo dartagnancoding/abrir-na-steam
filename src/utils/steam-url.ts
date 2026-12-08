@@ -10,6 +10,11 @@ const SENSITIVE_PATH_PATTERNS = [
   /^\/linkfilter(?:\/|$)/i,
 ];
 
+const STEAM_SHORT_LINK_HOST = 's.team';
+
+// Link rápido de amizade: s.team/p/<código>/<token> redireciona para steamcommunity.com/user/<código>/<token>/
+const FRIEND_QUICK_LINK_PATH = /^\/p\/([^/]+)\/([^/]+)\/?$/;
+
 const DOWNLOADABLE_EXTENSIONS = [
   '.exe',
   '.zip',
@@ -50,7 +55,7 @@ export function isSupportedSteamHost(
     return true;
   }
 
-  if (settings.interceptCommunity && normalizedHost === 'steamcommunity.com') {
+  if (settings.interceptCommunity && (normalizedHost === 'steamcommunity.com' || normalizedHost === STEAM_SHORT_LINK_HOST)) {
     return true;
   }
 
@@ -108,9 +113,74 @@ export function isEligibleSteamUrl(
   return true;
 }
 
+const COMMUNITY_HOST = 'steamcommunity.com';
+const LOGIN_PATH = /^\/login(?:\/|$)/i;
+
+/**
+ * Sem login no navegador, a comunidade manda páginas que exigem conta (como o convite de amizade)
+ * para /login/home/?goto=<caminho>. O app já está logado, então o destino real é o goto.
+ */
+export function findLoginRedirectTarget(rawUrl: string): string | null {
+  const parsedUrl = parseUrlSafely(rawUrl);
+  if (!parsedUrl || parsedUrl.hostname.toLowerCase() !== COMMUNITY_HOST || !LOGIN_PATH.test(parsedUrl.pathname)) {
+    return null;
+  }
+
+  const gotoPath = parsedUrl.searchParams.get('goto');
+  if (!gotoPath || !gotoPath.startsWith('/')) {
+    return null;
+  }
+
+  let targetUrl: URL;
+  try {
+    targetUrl = new URL(gotoPath, `https://${COMMUNITY_HOST}`);
+  } catch {
+    return null;
+  }
+
+  // Bloqueia goto que escapa do domínio (//outro.site, /\outro.site) ou volta para rota sensível
+  if (targetUrl.hostname !== COMMUNITY_HOST || isIgnoredSteamPath(targetUrl.pathname)) {
+    return null;
+  }
+
+  return targetUrl.href;
+}
+
+/**
+ * URL que deve ir para o app quando a página chega pela barra de endereços, ou null se nenhuma.
+ */
+export function resolveAddressBarTarget(rawUrl: string, settings: ExtensionSettings = DEFAULT_SETTINGS): string | null {
+  if (isEligibleSteamUrl(rawUrl, settings)) {
+    return rawUrl;
+  }
+  if (!settings.isEnabled || !settings.interceptCommunity) {
+    return null;
+  }
+  return findLoginRedirectTarget(rawUrl);
+}
+
+/**
+ * Troca links curtos do s.team pelo endereço completo da comunidade,
+ * que o navegador interno do app abre sem depender do redirecionamento.
+ */
+export function toCanonicalSteamUrl(originalUrl: string): string {
+  const parsedUrl = parseUrlSafely(originalUrl);
+  if (!parsedUrl || parsedUrl.hostname.toLowerCase() !== STEAM_SHORT_LINK_HOST) {
+    return originalUrl;
+  }
+
+  const friendLinkMatch = FRIEND_QUICK_LINK_PATH.exec(parsedUrl.pathname);
+  if (!friendLinkMatch) {
+    return originalUrl;
+  }
+
+  const [, friendCode, inviteToken] = friendLinkMatch;
+  return `https://steamcommunity.com/user/${friendCode}/${inviteToken}/`;
+}
+
 /**
  * Monta a URL no formato de protocolo nativo da Steam.
  */
 export function buildSteamProtocolUrl(originalUrl: string): string {
-  return `steam://openurl/${originalUrl}`;
+  return `steam://openurl/${toCanonicalSteamUrl(originalUrl)}`;
 }

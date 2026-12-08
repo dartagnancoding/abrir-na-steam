@@ -7,7 +7,7 @@ export default defineConfig({
     }),
     name: 'Abrir na Steam (Open in Steam)',
     description: 'Abre links da Steam diretamente no aplicativo desktop com fallback inteligente para o navegador.',
-    version: '1.0.2',
+    version: '1.0.5',
     icons: {
       16: 'icon-16.png',
       48: 'icon-48.png',
