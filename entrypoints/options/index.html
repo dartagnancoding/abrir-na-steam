@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Configurações — Abrir na Steam</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <div class="logo-area">
+          <svg class="steam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.93V19a1 1 0 0 1-2 0v-2.07A4 4 0 0 1 8 13a4 4 0 0 1 .15-1.1l-2.43-1.4A3 3 0 1 1 8 7.37l3.6 2.08A4 4 0 0 1 13 9a4 4 0 0 1 4 4 4 4 0 0 1-4 3.93z"/>
+          </svg>
+          <div>
+            <h1>Abrir na Steam</h1>
+            <p class="subtitle">Preferências e comportamento da extensão</p>
+          </div>
+        </div>
+        <div class="status-badge" id="save-indicator">Sincronizado</div>
+      </header>
+
+      <main class="card-grid">
+        <!-- Seção 1: Liga / Desliga Geral -->
+        <section class="card">
+          <div class="setting-row">
+            <div>
+              <h2>Ativar extensão</h2>
+              <p class="description">Quando desligada, todos os links abrem normalmente no navegador.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-enabled" />
+              <span class="slider round"></span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Seção 2: Domínios Interceptados -->
+        <section class="card">
+          <h2>Domínios interceptados</h2>
+          <p class="description">Escolha quais páginas da Steam devem abrir no aplicativo cliente:</p>
+
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="domain-store" />
+              <div class="checkbox-content">
+                <strong>Loja Steam</strong>
+                <span class="url-badge">store.steampowered.com</span>
+              </div>
+            </label>
+
+            <label class="checkbox-label">
+              <input type="checkbox" id="domain-community" />
+              <div class="checkbox-content">
+                <strong>Comunidade e Workshop</strong>
+                <span class="url-badge">steamcommunity.com</span>
+              </div>
+            </label>
+
+            <label class="checkbox-label">
+              <input type="checkbox" id="domain-help" />
+              <div class="checkbox-content">
+                <strong>Suporte e Ajuda</strong>
+                <span class="url-badge">help.steampowered.com</span>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <!-- Seção 3: Barra de Endereço -->
+        <section class="card">
+          <div class="setting-row">
+            <div>
+              <h2>Interceptar URLs digitadas na barra de endereços</h2>
+              <p class="description">
+                Ao colar ou digitar um link da Steam na Omnibox e apertar Enter, abre o app e fecha a aba vazia.
+              </p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-typed-urls" />
+              <span class="slider round"></span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Seção 4: Tempo de Espera de Fallback -->
+        <section class="card">
+          <h2>Tempo de espera para fallback</h2>
+          <p class="description">
+            Se o app da Steam não responder dentro desse período, a página abrirá normalmente no navegador.
+          </p>
+
+          <div class="range-container">
+            <input type="range" id="timeout-range" min="500" max="5000" step="100" />
+            <div class="range-value-display">
+              <span id="timeout-value">1500</span> ms
+              <span class="recommendation">(Recomendado: 1500 ms)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Seção 5: Teste em Tempo Real -->
+        <section class="card card-test">
+          <div>
+            <h2>Testar integração com o aplicativo</h2>
+            <p class="description">
+              Clique para disparar a abertura de um link de teste da loja Steam. Verifique se o app respondeu ou se o diálogo do Chrome solicitou permissão.
+            </p>
+          </div>
+          <div class="test-actions">
+            <button type="button" id="btn-test" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              Testar agora
+            </button>
+            <div id="test-feedback" class="test-feedback"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p>
+          Abrir na Steam &bull; Privacidade total: 0% de coleta de dados &bull; Código livre e sem telemetria.
+        </p>
+      </footer>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
